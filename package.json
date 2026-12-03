@@ -1,0 +1,25 @@
+{
+  "name": "maoliang-cat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "猫良 · 猫咪社区 —— 领养/云养/社区公益全栈网站",
+  "main": "server/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "seed": "node server/seed.js",
+    "init": "npm run seed && npm start"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.1",
+    "pg": "^8.23.1"
+  }
+}
