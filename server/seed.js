@@ -197,12 +197,18 @@ async function seed() {
   console.log('✅ 种子数据写入完成：4 账号 / 6 猫 / 24 资助需求 / 6 帖 / 4 活动 / 6 FAQ / 4 季 12 页');
 }
 
-(async () => {
-  try {
-    await init();
-    await seed();
-  } catch (e) {
-    console.error('[seed] 失败：', e);
-    process.exit(1);
-  }
-})();
+module.exports = { seed };
+
+// 直接 node server/seed.js 运行时才自动执行；被 server.js require 时只导出 seed 供“空库自动灌种”使用
+if (require.main === module) {
+  (async () => {
+    try {
+      await init();
+      await seed();
+      process.exit(0); // 连接池会保持空闲连接，显式退出避免挂起
+    } catch (e) {
+      console.error('[seed] 失败：', e);
+      process.exit(1);
+    }
+  })();
+}

@@ -62,6 +62,18 @@ app.use((err, req, res, next) => {
 (async () => {
   try {
     await db.init();
+    // 首次启动（users 为空）自动灌种子：保证评审/演示环境始终有数据。
+    // 幂等且不覆盖已有数据——仅当 users 表为空时才执行；seed 内部为单事务，失败自动回滚不留半截。
+    try {
+      const row = await db.prepare('SELECT COUNT(*) AS n FROM users').get();
+      if (row && Number(row.n) === 0) {
+        const { seed } = require('./seed');
+        await seed();
+        console.log('[server] 空库已自动灌入种子数据');
+      }
+    } catch (e) {
+      console.warn('[server] 自动种子跳过：', e.message);
+    }
     // 显式绑定 0.0.0.0：Render 等云端通过 IPv4 反向代理访问，绝不能只绑 localhost
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`猫良社区已启动: http://0.0.0.0:${PORT}`);
