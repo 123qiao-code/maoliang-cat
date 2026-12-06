@@ -31,7 +31,7 @@ async function fundingAggregate(catId) {
 // 猫咪四类资助聚合（互补选择核心）
 router.get('/cats/:id/funding', asyncHandler(async (req, res) => {
   const catId = Number(req.params.id);
-  const cat = await db.prepare('SELECT id, code, name, cover, photo, mode, is_fundable FROM cats WHERE id = ?').get(catId);
+  const cat = await db.prepare('SELECT id, code, name, age, gender, breed, weight, health, vaccine, sterilized, personality, habit, story, cover, photo, status, mode, is_fundable FROM cats WHERE id = ?').get(catId);
   if (!cat) return send(res, 404, 404, null, '猫咪不存在');
   send(res, 200, 0, { cat, ...(await fundingAggregate(catId)) }, 'ok');
 }));
