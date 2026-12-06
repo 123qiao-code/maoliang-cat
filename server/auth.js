@@ -27,7 +27,8 @@ function verifyToken(token) {
   try { return jwt.verify(token, JWT_SECRET); } catch (e) { return null; }
 }
 async function loadUser(req) {
-  const token = req.cookies && req.cookies[COOKIE_NAME];
+  // 兼容两种 token 传递：云托管 callContainer 走 X-Token 头，浏览器走 httpOnly cookie
+  const token = (req.headers && req.headers['x-token']) || (req.cookies && req.cookies[COOKIE_NAME]);
   if (!token) return null;
   const payload = verifyToken(token);
   if (!payload || !payload.uid) return null;

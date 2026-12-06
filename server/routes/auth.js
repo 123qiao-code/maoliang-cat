@@ -42,8 +42,10 @@ router.post('/login', loginIpLimiter, loginUserLimiter, asyncHandler(async (req,
   const ok = await bcrypt.compare(password, user.password_hash);
   if (!ok) return send(res, 401, 401, null, '用户名或密码错误');
   if (user.is_disabled) return send(res, 403, 403, null, '账号已被禁用');
-  setTokenCookie(res, signToken(user));
-  send(res, 200, 0, publicUser(user), '登录成功');
+  const token = signToken(user);
+  setTokenCookie(res, token);
+  // body 同时返回 token：小程序 callContainer 拿不到 Set-Cookie 时也能登录
+  send(res, 200, 0, { ...publicUser(user), token }, '登录成功');
 }));
 
 // 登出（清 cookie，幂等）
