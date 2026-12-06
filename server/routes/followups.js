@@ -16,13 +16,13 @@ async function sweepOverdue() {
       FROM followups f
       JOIN adoptions a ON a.id = f.adoption_id
       JOIN cats c ON c.id = a.cat_id
-      WHERE f.status = 'pending' AND f.due_date < to_char(CURRENT_DATE, 'YYYY-MM-DD')
+      WHERE f.status = 'pending' AND f.due_date < DATE_FORMAT(CURDATE(), '%Y-%m-%d')
     `).all();
     for (const f of overdue) {
       await pushMessage({ toUserId: f.user_id, type: 'followup', title: '回访逾期提醒',
         content: `猫咪「${f.cat_name}」的第 ${f.day} 天回访已逾期，请尽快填写。`, link: '#/adopt', relatedId: f.id });
     }
-    await db.prepare("UPDATE followups SET status = 'overdue' WHERE status = 'pending' AND due_date < to_char(CURRENT_DATE, 'YYYY-MM-DD')").run();
+    await db.prepare("UPDATE followups SET status = 'overdue' WHERE status = 'pending' AND due_date < DATE_FORMAT(CURDATE(), '%Y-%m-%d')").run();
   });
 }
 
@@ -58,7 +58,7 @@ router.post('/:id/submit', requireAuth, upload.single('photo'), asyncHandler(asy
   if (!canSubmit) return send(res, 403, 403, null, '无权限提交该回访');
   const img = await saveImage(req.file);
   const photo = img ? img.url : null;
-  await db.prepare(`UPDATE followups SET status = 'done', note = ?, photo = ?, submitted_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') WHERE id = ?`)
+  await db.prepare(`UPDATE followups SET status = 'done', note = ?, photo = ?, submitted_at = DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%dT%H:%i:%sZ') WHERE id = ?`)
     .run(note || null, photo, id);
   const fresh = await db.prepare('SELECT id, status, note, photo, submitted_at FROM followups WHERE id = ?').get(id);
   send(res, 200, 0, fresh, '回访已提交');

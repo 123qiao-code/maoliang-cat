@@ -86,13 +86,6 @@ async function reset() {
   for (const t of tables) await db.prepare(`DELETE FROM ${t}`).run();
 }
 
-// 显式插入了固定 id 的表（cats/posts/events），把 SERIAL 序列拨到 max(id) 之后，避免后续自增撞主键
-async function resetSequences() {
-  for (const t of ['cats', 'posts', 'events']) {
-    await db.prepare(`SELECT setval(pg_get_serial_sequence(?, 'id')::regclass, COALESCE((SELECT MAX(id) FROM ${t}), 1), (SELECT MAX(id) FROM ${t}) IS NOT NULL)`).get(t);
-  }
-}
-
 async function seedUsers() {
   const ids = {};
   const hash = bcrypt.hashSync(PASSWORD, 10);
@@ -147,7 +140,7 @@ async function seedPosts(userIds) {
 
 async function seedEvents() {
   for (const e of EVENTS) {
-    await db.prepare('INSERT INTO events (id, title, type, date, place, slots, joined, emoji, color, "desc") VALUES (?,?,?,?,?,?,?,?,?,?)')
+    await db.prepare('INSERT INTO events (id, title, type, date, place, slots, joined, emoji, color, `desc`) VALUES (?,?,?,?,?,?,?,?,?,?)')
       .run(e.id, e.title, e.type, e.date, e.place, e.slots, e.joined, e.emoji, e.color, e.desc);
   }
 }
@@ -162,7 +155,7 @@ async function seedFaqs() {
 async function seedSeasons() {
   for (let i = 0; i < SEASONS.length; i++) {
     const s = SEASONS[i];
-    const r = await db.prepare('INSERT INTO seasons (key, name, en, color, season, photo, title, "desc", note, sort) VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id')
+    const r = await db.prepare('INSERT INTO seasons (`key`, name, en, color, season, photo, title, `desc`, note, sort) VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING id')
       .run(s.key, s.name, s.en, s.color, s.season, s.photo, s.title, s.desc, s.note, i);
     const seasonId = Number(r.lastInsertRowid);
     const pages = SEASON_PAGES[s.key] || [];
@@ -192,7 +185,6 @@ async function seed() {
     await seedFaqs();
     await seedSeasons();
     await seedMessages(userIds);
-    await resetSequences();
   });
   console.log('✅ 种子数据写入完成：4 账号 / 6 猫 / 24 资助需求 / 6 帖 / 4 活动 / 6 FAQ / 4 季 12 页');
 }

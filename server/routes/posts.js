@@ -114,13 +114,13 @@ router.delete('/:id', requireAuth, asyncHandler(async (req, res) => {
   send(res, 200, 0, null, '已删除');
 }));
 
-// 点赞（幂等：INSERT ... ON CONFLICT DO NOTHING + rowCount 判断，事务内同步计数，防止并发/重复点击计数漂移）
+// 点赞（幂等：INSERT IGNORE + affectedRows 判断，事务内同步计数，防止并发/重复点击计数漂移）
 router.post('/:id/like', requireAuth, asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const post = await db.prepare('SELECT id, user_id, title FROM posts WHERE id = ?').get(id);
   if (!post) return send(res, 404, 404, null, '帖子不存在');
   await tx(async () => {
-    const r = await db.prepare('INSERT INTO likes (post_id, user_id) VALUES (?, ?) ON CONFLICT (post_id, user_id) DO NOTHING').run(id, req.user.id);
+    const r = await db.prepare('INSERT IGNORE INTO likes (post_id, user_id) VALUES (?, ?)').run(id, req.user.id);
     if (r.changes > 0) {
       await db.prepare('UPDATE posts SET like_count = like_count + 1 WHERE id = ?').run(id);
       await pushMessage({ toUserId: post.user_id, fromUserId: req.user.id, type: 'like',
@@ -150,7 +150,7 @@ router.delete('/:id/like', requireAuth, asyncHandler(async (req, res) => {
 router.post('/:id/favorite', requireAuth, asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   if (!(await db.prepare('SELECT id FROM posts WHERE id = ?').get(id))) return send(res, 404, 404, null, '帖子不存在');
-  await db.prepare('INSERT INTO favorites (post_id, user_id) VALUES (?, ?) ON CONFLICT (post_id, user_id) DO NOTHING').run(id, req.user.id);
+  await db.prepare('INSERT IGNORE INTO favorites (post_id, user_id) VALUES (?, ?)').run(id, req.user.id);
   send(res, 200, 0, { favorited: true }, '已收藏');
 }));
 

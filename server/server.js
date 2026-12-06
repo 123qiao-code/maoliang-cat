@@ -9,7 +9,7 @@ const cookieParser = require('cookie-parser');
 const { db, driver } = require('./db');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 80;
 const root = path.join(__dirname, '..');
 
 app.set('trust proxy', 1); // 供后续 IP 限流使用

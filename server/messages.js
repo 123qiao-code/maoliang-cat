@@ -21,11 +21,15 @@ async function pushMessage({ toUserId, fromUserId, type, title, content, link, r
   // 自己不能给自己发（防刷屏）
   if (fromUserId != null && Number(toUserId) === Number(fromUserId)) return null;
   if (!toUserId || !MESSAGE_TYPES.includes(type) || !title || !content) return null;
-  // followup 用 ON CONFLICT + 部分唯一索引做幂等（防逾期提醒重复推）
-  const sql = type === 'followup'
-    ? "INSERT INTO messages (user_id, type, title, content, link, related_id) VALUES (?,?,?,?,?,?) ON CONFLICT (user_id, type, related_id) WHERE type = 'followup' DO NOTHING RETURNING id"
-    : 'INSERT INTO messages (user_id, type, title, content, link, related_id) VALUES (?,?,?,?,?,?) RETURNING id';
-  const r = await db.prepare(sql).run(toUserId, type, title, content, link || null, relatedId == null ? null : relatedId);
+  const rId = relatedId == null ? null : relatedId;
+  // followup 幂等：MySQL 无部分唯一索引，改为先查同 (user_id, type, related_id) 是否已存在再插入（防逾期提醒重复推）
+  if (type === 'followup') {
+    const dup = await db.prepare('SELECT id FROM messages WHERE user_id = ? AND type = ? AND related_id = ?')
+      .get(toUserId, type, rId);
+    if (dup) return null;
+  }
+  const r = await db.prepare('INSERT INTO messages (user_id, type, title, content, link, related_id) VALUES (?,?,?,?,?,?)')
+    .run(toUserId, type, title, content, link || null, rId);
   return r.lastInsertRowid ? Number(r.lastInsertRowid) : null;
 }
 
