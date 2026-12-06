@@ -103,6 +103,10 @@ async function optionalAuth(req, res, next) {
 // CSRF：非 GET/HEAD/OPTIONS 校验 Origin 头，跨站写操作直接 403
 function originCheck(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  // 微信云托管 callContainer 走私有通道：请求带 X-WX-SERVICE 头，其 Origin（如 servicewechat.com）
+  // 与后端 host 不同，浏览器 CSRF 的 Origin 校验不适用，直接放行。
+  // 该自定义头无法被跨站浏览器请求伪造（非简单请求会触发 CORS 预检，且 form 跨站提交带不了自定义头）。
+  if (req.headers && req.headers['x-wx-service']) return next();
   const origin = req.headers.origin;
   if (!origin) return next(); // 无 Origin（curl / 部分同源场景）放行
   let host;
